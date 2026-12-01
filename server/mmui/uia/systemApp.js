@@ -10,6 +10,13 @@ const settings = require('../services/settings');
 const vehicleEquipment = require('../services/vehicleEquipment');
 const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
+const fmradioApp = require('./fmradioApp');
+const dabApp = require('./dabApp');
+const usbaudioApp = require('./usbaudioApp');
+const btaudioApp = require('./btaudioApp');
+const phoneApp = require('./phoneApp');
+const contactsApp = require('./contactsApp');
+const smsApp = require('./smsApp');
 const logger = require('../../logger');
 const coldStart = require('../services/coldStart');
 
@@ -182,6 +189,19 @@ function sendApplicationStatus(ws, appName, visible, available) {
     sendStatusMenu(ws, appName, available);
 }
 
+function sendStatusMenuUSBAudio(ws, usbAB, available, displayName) {
+    sendSystemMsg(ws, 'StatusMenuUSBAudio', {
+        statusMenuUSBAudio: {
+            usbAB: usbAB,
+            statusMenu: {
+                appName: 'usbaudio',
+                appStatus: available ? 'Available' : 'Unavailable'
+            },
+            displayName: displayName || ''
+        }
+    });
+}
+
 // Stitcher entertainment item. The real car decides this in libjciuiastitcher.so
 // (stitcher_dbus_InformAboutOurVisibility / ...OurAvailability, read from the firmware's
 // disassembly):
@@ -222,8 +242,31 @@ function sendApplicationsState(ws) {
     sendApplicationStatus(ws, 'vsm', false, false);
     sendStatusMenu(ws, 'vehicleStatus', true);
 
-    sendApplicationStatus(ws, 'carplay', true, false);
-    sendApplicationStatus(ws, 'androidauto', true, false);
+    const carplayAvailable =
+        settings.HARDWARE_CONFIG.appleCarPlayAvailable === 'On' ||
+        settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable === 'On';
+    const carplayConnected =
+        carplayAvailable && settings.HARDWARE_CONFIG.appleCarPlayConnection === 'On';
+    const aaAvailable = settings.HARDWARE_CONFIG.androidAutoAvailable === 'On';
+    const aaConnected = aaAvailable && settings.HARDWARE_CONFIG.androidAutoConnection === 'On';
+
+    // Send the inactive projection first so its isDisabled=true update to USB_A.isVisible
+    // does not overwrite the active projection hiding USB_A in jci/gui/apps/system/js/systemApp.js.
+    if (carplayConnected) {
+        sendApplicationStatus(ws, 'androidauto', aaAvailable, aaConnected);
+        sendApplicationStatus(ws, 'carplay', carplayAvailable, carplayConnected);
+    } else {
+        sendApplicationStatus(ws, 'carplay', carplayAvailable, carplayConnected);
+        sendApplicationStatus(ws, 'androidauto', aaAvailable, aaConnected);
+    }
+    sendRemoteUiStatus(ws, carplayConnected, aaConnected);
+
+    sendApplicationStatus(ws, 'phone', true, true);
+    sendApplicationStatus(ws, 'contacts', true, true);
+    sendApplicationStatus(ws, 'sms', true, true);
+    sendApplicationStatus(ws, 'favorites', true, true);
+    sendAudioSourcesStatus(ws, carplayConnected, aaConnected);
+    sendStatusMenu(ws, 'syssettings', true);
 
     sendStitcherState(ws);
 
@@ -265,12 +308,213 @@ function handleSelectConnect(ws) {
     btpairingApp.handleSelectBluetooth(ws);
 }
 
+function sendCommunicationState(ws) {
+    sendApplicationStatus(ws, 'phone', true, true);
+    sendApplicationStatus(ws, 'contacts', true, true);
+    sendApplicationStatus(ws, 'sms', true, true);
+    sendApplicationStatus(ws, 'favorites', true, true);
+    sendStatusMenu(ws, 'syssettings', true);
+}
+
+function sendRemoteUiStatus(ws, carplayConnected, aaConnected) {
+    // StatusBarCtrl has a single RemoteUI button slot; sending 'Hidden' for an inactive
+    // projection clears an active one, so only emit 'Hidden' when neither is connected.
+    if (carplayConnected) {
+        sendSystemMsg(ws, 'StatusMenuVisibleCarPlay', {
+            appName: 'carplay',
+            state: 'Visible',
+            deviceName: 'iPhone'
+        });
+    } else if (aaConnected) {
+        sendSystemMsg(ws, 'StatusMenuVisibleAndroidAuto', {
+            appName: 'androidauto',
+            state: 'Visible'
+        });
+    } else {
+        sendSystemMsg(ws, 'StatusMenuVisibleCarPlay', {
+            appName: 'carplay',
+            state: 'Hidden',
+            deviceName: 'iPhone'
+        });
+        sendSystemMsg(ws, 'StatusMenuVisibleAndroidAuto', {
+            appName: 'androidauto',
+            state: 'Hidden'
+        });
+    }
+}
+
+function sendAudioSourcesStatus(ws, carplayConnected, aaConnected) {
+    sendStatusMenu(ws, 'fmradio', true);
+
+    // DAB, USB Audio, and Bluetooth Audio items in the Entertainment menu.
+    // USB 1/2 use StatusMenuUSBAudio (not StatusMenu) in jci/gui/apps/system/js/systemApp.js.
+    // When CarPlay or Android Auto is connected on USB 1, USB_A must stay unavailable.
+    const dabAvailable = settings.HARDWARE_CONFIG.dabData === 'On';
+    const usbAudioAvailable =
+        settings.HARDWARE_CONFIG.usbaudioData === 'On' && !carplayConnected && !aaConnected;
+    const btAudioAvailable = settings.HARDWARE_CONFIG.btaudioData === 'On';
+    sendApplicationStatus(ws, 'dab', dabAvailable, dabAvailable);
+    sendStatusMenuUSBAudio(ws, 'USB_A', usbAudioAvailable, usbAudioAvailable ? 'USB Drive' : '');
+    sendStatusMenuUSBAudio(ws, 'USB_B', false, '');
+    sendApplicationStatus(ws, 'btaudio', true, btAudioAvailable);
+}
+
+function sendEntertainmentState(ws) {
+    const carplayAvailable =
+        settings.HARDWARE_CONFIG.appleCarPlayAvailable === 'On' ||
+        settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable === 'On';
+    const carplayConnected =
+        carplayAvailable && settings.HARDWARE_CONFIG.appleCarPlayConnection === 'On';
+    const aaAvailable = settings.HARDWARE_CONFIG.androidAutoAvailable === 'On';
+    const aaConnected = aaAvailable && settings.HARDWARE_CONFIG.androidAutoConnection === 'On';
+
+    if (carplayConnected) {
+        sendApplicationStatus(ws, 'androidauto', aaAvailable, aaConnected);
+        sendApplicationStatus(ws, 'carplay', carplayAvailable, carplayConnected);
+    } else {
+        sendApplicationStatus(ws, 'carplay', carplayAvailable, carplayConnected);
+        sendApplicationStatus(ws, 'androidauto', aaAvailable, aaConnected);
+    }
+    sendAudioSourcesStatus(ws, carplayConnected, aaConnected);
+    sendRemoteUiStatus(ws, carplayConnected, aaConnected);
+}
+
 function handleSelectEntertainment(ws) {
+    sendEntertainmentState(ws);
     sendContextChange(ws, 'system', 'Entertainment');
 }
 
 function handleSelectCommunication(ws) {
+    sendCommunicationState(ws);
     sendContextChange(ws, 'system', 'Communication');
+}
+
+function handleSelectRadioFM(ws) {
+    fmradioApp.handleSelectRadioFM(ws);
+}
+
+function handleSelectDAB(ws) {
+    dabApp.handleSelectDAB(ws);
+}
+
+function handleSelectUSBAudio(ws) {
+    usbaudioApp.handleSelectUSBAudio(ws);
+}
+
+function handleSelectBTAudio(ws) {
+    btaudioApp.handleSelectBTAudio(ws);
+}
+
+function handleSelectPhone(ws) {
+    phoneApp.handleSelectPhone(ws);
+}
+
+function handleSelectContacts(ws) {
+    contactsApp.handleSelectContacts(ws);
+}
+
+function handleSelectCallHistory(ws) {
+    phoneApp.handleSelectCallHistory(ws);
+}
+
+function handleSelectSms(ws) {
+    smsApp.handleSelectSms(ws);
+}
+
+function handleSelectActiveCall(ws) {
+    phoneApp.handleSelectActiveCall(ws);
+}
+
+function handleSelectCarPlay(ws) {
+    const carplayConnected =
+        (settings.HARDWARE_CONFIG.appleCarPlayAvailable === 'On' ||
+            settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable === 'On') &&
+        settings.HARDWARE_CONFIG.appleCarPlayConnection === 'On';
+    if (carplayConnected) {
+        ws.send(
+            JSON.stringify({
+                msgType: 'msg',
+                uiaId: 'carplay',
+                msgId: 'SendDeviceListInfo',
+                params: {
+                    payload: {
+                        devicelistsize: 1,
+                        devicelistInfo: {
+                            CarplayDeviceList: [
+                                {
+                                    clientId: 1,
+                                    friendlyName: 'iPhone',
+                                    connectMode: 1,
+                                    serialId: 'cp-1',
+                                    btMacAddress: '00:11:22:33:44:55',
+                                    isPaired: true
+                                }
+                            ]
+                        }
+                    }
+                }
+            })
+        );
+        ws.send(
+            JSON.stringify({
+                msgType: 'msg',
+                uiaId: 'carplay',
+                msgId: 'SendCPSessionState',
+                params: {
+                    payload: {
+                        state: true,
+                        btMacAddress: '00:11:22:33:44:55',
+                        serialId: 'cp-1'
+                    }
+                }
+            })
+        );
+    } else {
+        ws.send(
+            JSON.stringify({
+                msgType: 'msg',
+                uiaId: 'carplay',
+                msgId: 'SendCPSessionState',
+                params: { payload: { state: false } }
+            })
+        );
+        ws.send(
+            JSON.stringify({
+                msgType: 'msg',
+                uiaId: 'carplay',
+                msgId: 'SendNoneDeviceListInfo',
+                params: { payload: {} }
+            })
+        );
+    }
+    sendContextChange(ws, 'carplay', 'DeviceList');
+}
+
+function handleDisplayOffGUIActivity(ws) {
+    const stack = navigationState.goBackStack;
+    if (stack.length > 0) {
+        const top = stack[stack.length - 1];
+        if (top.uiaId === 'system' && top.ctxtId === 'DisplayOff') {
+            stack.pop();
+        }
+    }
+    if (stack.length > 0) {
+        const context = stack[stack.length - 1];
+        sendContextChange(
+            ws,
+            context.uiaId,
+            context.ctxtId,
+            context.params,
+            context.contextSeq,
+            true
+        );
+    } else {
+        sendContextChange(ws, 'syssettings', 'DisplayTab');
+    }
+}
+
+function sendPhoneCallStatus(ws, phoneCallStatus) {
+    sendSystemMsg(ws, 'StatusPhoneCall', { phoneCallStatus: phoneCallStatus });
 }
 
 // Navigation belongs to the separate emnavi app, which is not emulated.
@@ -278,6 +522,24 @@ function handleSelectNavigation(_ws) {}
 
 // Settings opens directly on the first available tab; there is no system/Settings context.
 function handleSelectSettings(ws) {
+    const stack = navigationState.goBackStack;
+    const top = stack[stack.length - 1];
+    if (top && top.uiaId === 'system' && top.ctxtId === 'Communication') {
+        sendContextChange(ws, 'syssettings', 'CommunicationSettings');
+        return;
+    }
+    if (
+        top &&
+        (top.uiaId === 'fmradio' ||
+            top.uiaId === 'dab' ||
+            top.uiaId === 'usbaudio' ||
+            top.uiaId === 'btaudio' ||
+            top.ctxtId === 'NowPlaying')
+    ) {
+        audiosettingsApp.sendSoundState(ws);
+        sendContextChange(ws, 'audiosettings', 'SoundTab');
+        return;
+    }
     sendContextChange(ws, getInitialSettingsTabUiaId(), getInitialSettingsTabContextId());
 }
 
@@ -348,7 +610,25 @@ const events = {
     SelectEcoEnergy: (ws) => handleSelectEcoEnergy(ws),
     SelectVehicleStatusMonitor: (ws) => handleSelectVehicleStatusMonitor(ws),
     SelectWarnGuide: (ws) => handleSelectWarnGuide(ws),
-    SelectSchedMaint: (ws) => handleSelectSchedMaint(ws)
+    SelectSchedMaint: (ws) => handleSelectSchedMaint(ws),
+    SelectRadioFM: (ws) => handleSelectRadioFM(ws),
+    SelectDAB: (ws) => handleSelectDAB(ws),
+    SelectRadioDAB: (ws) => handleSelectDAB(ws),
+    SelectUSBA: (ws) => handleSelectUSBAudio(ws),
+    SelectUSBB: (ws) => handleSelectUSBAudio(ws),
+    SelectUSBAudio: (ws) => handleSelectUSBAudio(ws),
+    SelectUSBMedia: (ws) => handleSelectUSBAudio(ws),
+    SelectBTAudio: (ws) => handleSelectBTAudio(ws),
+    SelectPhone: (ws) => handleSelectPhone(ws),
+    SelectContacts: (ws) => handleSelectContacts(ws),
+    SelectCallHistory: (ws) => handleSelectCallHistory(ws),
+    SelectSms: (ws) => handleSelectSms(ws),
+    SelectActiveCall: (ws) => handleSelectActiveCall(ws),
+    SelectCarPlay: (ws) => handleSelectCarPlay(ws),
+    SelectCarPlayWifi: (ws) => handleSelectCarPlay(ws),
+    SelectAppleCarPlay: (ws) => handleSelectCarPlay(ws),
+    DisplayOffGUIActivity: (ws) => handleDisplayOffGUIActivity(ws),
+    DisplayOffNotificationEvent: (ws) => handleDisplayOffGUIActivity(ws)
 };
 
 // Dialogs this application answers for the shared Global.Yes / Global.No, as [flag, handler]
@@ -384,5 +664,16 @@ module.exports = {
     handleSelectCommunication: handleSelectCommunication,
     handleSelectNavigation: handleSelectNavigation,
     handleSelectSettings: handleSelectSettings,
-    handleIntentSettingsTab: handleIntentSettingsTab
+    handleIntentSettingsTab: handleIntentSettingsTab,
+    sendPhoneCallStatus: sendPhoneCallStatus,
+    handleSelectRadioFM: handleSelectRadioFM,
+    handleSelectDAB: handleSelectDAB,
+    handleSelectUSBAudio: handleSelectUSBAudio,
+    handleSelectBTAudio: handleSelectBTAudio,
+    handleSelectPhone: handleSelectPhone,
+    handleSelectContacts: handleSelectContacts,
+    handleSelectCallHistory: handleSelectCallHistory,
+    handleSelectSms: handleSelectSms,
+    handleSelectActiveCall: handleSelectActiveCall,
+    handleDisplayOffGUIActivity: handleDisplayOffGUIActivity
 };

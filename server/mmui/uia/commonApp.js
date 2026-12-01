@@ -9,6 +9,8 @@ const btpairingApp = require('./btpairingApp');
 const schedmaintApp = require('./schedmaintApp');
 const ecoenergyApp = require('./ecoenergyApp');
 const stitcherApp = require('./stitcherApp');
+const usbaudioApp = require('./usbaudioApp');
+const btaudioApp = require('./btaudioApp');
 
 // Counterpart of libjciuiacommon.so (uiaid 0): the Global.* events that every dialog shares.
 // The firmware sends them to the application that owns the open dialog. Here each application
@@ -73,6 +75,9 @@ function handleCancel(ws, _params, uiaId) {
     if (btpairingApp.handleCancel(ws)) {
         return;
     }
+    if (syssettingsApp.handleCancel && syssettingsApp.handleCancel(ws)) {
+        return;
+    }
     if (sysupdateApp.dialogs.musicDBUpdateActive && isCommon(uiaId)) {
         sysupdateApp.handleMusicDBUpdateClose(ws);
     } else if ((uiaId === 'ecoenergy' || isCommon(uiaId)) && ecoenergyApp.isResetConfirmActive()) {
@@ -135,14 +140,79 @@ function handleSelectSettings(ws, _params, uiaId) {
     }
 }
 
+function handleSelectSource(ws, _params, uiaId) {
+    if (uiaId === 'stitcher') {
+        stitcherApp.handleSelectSource(ws);
+    } else {
+        sendContextChange(ws, 'system', 'Entertainment');
+    }
+}
+
+function handleSelectSourceMenu(ws, _params, uiaId) {
+    if (uiaId === 'ecoenergy') {
+        ecoenergyApp.handleSelectSourceMenu(ws);
+    } else {
+        sendContextChange(ws, 'system', 'Entertainment');
+    }
+}
+
+function activeMediaUiaId() {
+    const stack = navigationState.goBackStack;
+    const top = stack[stack.length - 1];
+    return top ? top.uiaId : null;
+}
+
+function handleGlobalPlay(ws) {
+    const uiaId = activeMediaUiaId();
+    if (uiaId === 'usbaudio') {
+        usbaudioApp.handlePlay(ws);
+    } else if (uiaId === 'btaudio') {
+        btaudioApp.handlePlay(ws);
+    }
+}
+
+function handleGlobalPause(ws) {
+    const uiaId = activeMediaUiaId();
+    if (uiaId === 'usbaudio') {
+        usbaudioApp.handlePause(ws);
+    } else if (uiaId === 'btaudio') {
+        btaudioApp.handlePause(ws);
+    }
+}
+
+function handleGlobalNext(ws) {
+    const uiaId = activeMediaUiaId();
+    if (uiaId === 'usbaudio') {
+        usbaudioApp.handleSkipNext(ws);
+    } else if (uiaId === 'btaudio') {
+        btaudioApp.handleNext(ws);
+    }
+}
+
+function handleGlobalPrevious(ws) {
+    const uiaId = activeMediaUiaId();
+    if (uiaId === 'usbaudio') {
+        usbaudioApp.handleSkipPrevious(ws);
+    } else if (uiaId === 'btaudio') {
+        btaudioApp.handlePrevious(ws);
+    }
+}
+
 const events = {
     'Global.Yes': handleYes,
     'Global.No': handleNo,
     'Global.Cancel': handleCancel,
     'Global.GoBack': handleGoBack,
+    'Global.Play': handleGlobalPlay,
+    'Global.Resume': handleGlobalPlay,
+    'Global.Pause': handleGlobalPause,
+    'Global.Next': handleGlobalNext,
+    'Global.Previous': handleGlobalPrevious,
     Timeout: handleTimeout,
     SelectReset: handleSelectReset,
     SelectSettings: handleSelectSettings,
+    SelectSource: handleSelectSource,
+    SelectSourceMenu: handleSelectSourceMenu,
     SelectDriveRecord: (ws) => sendContextChange(ws, 'vdt', 'DriveChartDetails')
 };
 

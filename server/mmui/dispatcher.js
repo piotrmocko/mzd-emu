@@ -12,6 +12,14 @@ const netmgmtApp = require('./uia/netmgmtApp');
 const schedmaintApp = require('./uia/schedmaintApp');
 const ecoenergyApp = require('./uia/ecoenergyApp');
 const stitcherApp = require('./uia/stitcherApp');
+const fmradioApp = require('./uia/fmradioApp');
+const favoritesApp = require('./uia/favoritesApp');
+const phoneApp = require('./uia/phoneApp');
+const contactsApp = require('./uia/contactsApp');
+const smsApp = require('./uia/smsApp');
+const dabApp = require('./uia/dabApp');
+const usbaudioApp = require('./uia/usbaudioApp');
+const btaudioApp = require('./uia/btaudioApp');
 
 // Every application, plus the common one for the shared Global.* events, owns its events: each
 // exports `events`, a table of eventId -> handler(ws, params, uiaId, eventId), like the
@@ -27,7 +35,15 @@ const applications = [
     sysupdateApp,
     btpairingApp,
     netmgmtApp,
-    vehsettingsApp
+    vehsettingsApp,
+    fmradioApp,
+    favoritesApp,
+    phoneApp,
+    contactsApp,
+    smsApp,
+    dabApp,
+    usbaudioApp,
+    btaudioApp
 ];
 
 function buildEventTable(modules) {

@@ -117,9 +117,9 @@ function dismissError(ws) {
     returnToEntertainment(ws);
 }
 
+// SelectSource is dispatched through commonApp so dab, btaudio, and stitcher can share it.
 const events = {
-    SelectStitcher: (ws) => handleSelectStitcher(ws),
-    SelectSource: (ws) => handleSelectSource(ws)
+    SelectStitcher: (ws) => handleSelectStitcher(ws)
 };
 
 // Dialogs this application answers for the shared Global.Yes / Global.No, as [flag, handler]
