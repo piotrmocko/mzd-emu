@@ -157,6 +157,30 @@
             case 'system/DisplayClock':
                 fw.sendEventToMmui('syssettings', 'SelectDisplayClock');
                 break;
+            case 'backupcamera':
+            case 'backupparking/BackupCameraDisplay':
+                fw.sendEventToMmui('backupparking', 'SelectBackupCameraDisplay');
+                break;
+            case 'bucpsm':
+            case 'backupparking/BUCAndPSMDisplay':
+                fw.sendEventToMmui('backupparking', 'SelectBUCAndPSMDisplay');
+                break;
+            case 'backupvideosettings':
+            case 'backupparking/VideoSettings':
+                fw.sendEventToMmui('backupparking', 'SelectBackupVideoSettings');
+                break;
+            case 'tvmcamera':
+            case 'backupparking/TVMCameraDisplay':
+                fw.sendEventToMmui('backupparking', 'SelectTVMCameraDisplay');
+                break;
+            case 'tvminhibit':
+            case 'backupparking/TVMCameraInhibit':
+                fw.sendEventToMmui('backupparking', 'SelectTVMCameraInhibit');
+                break;
+            case 'parkingsensor':
+            case 'backupparking/ParkingSensorDisplay':
+                fw.sendEventToMmui('backupparking', 'SelectParkingSensorDisplay');
+                break;
         }
     }
 
@@ -218,7 +242,13 @@
             { id: 'system/HomeScreen', label: 'Home Screen' },
             { id: 'syssettings/DisplayTab', label: 'Settings: Display Tab' },
             { id: 'system/DisplayOff', label: 'Display: Turn Display Off' },
-            { id: 'system/DisplayClock', label: 'Display: Turn Off & Show Clock' }
+            { id: 'system/DisplayClock', label: 'Display: Turn Off & Show Clock' },
+            { id: 'backupparking/BackupCameraDisplay', label: 'Backup Camera' },
+            { id: 'backupparking/BUCAndPSMDisplay', label: 'Backup Camera + PSM' },
+            { id: 'backupparking/VideoSettings', label: 'Backup Camera: Video Settings' },
+            { id: 'backupparking/TVMCameraDisplay', label: '360° View (TVM Camera)' },
+            { id: 'backupparking/TVMCameraInhibit', label: '360° View (TVM Inhibit)' },
+            { id: 'backupparking/ParkingSensorDisplay', label: 'Parking Sensor Display' }
         ];
 
         screens.forEach(function (s) {
@@ -413,9 +443,188 @@
         };
     }
 
+    function buildCameraSvg(withPsm) {
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">' +
+            '<defs>' +
+            '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#dbeafe"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#78716c"/><stop offset="45%" stop-color="#57534e"/><stop offset="100%" stop-color="#3f3f46"/>' +
+            '</linearGradient>' +
+            '</defs>' +
+            // Full-screen 800x480 camera feed
+            '<rect width="800" height="90" fill="url(#sky)"/>' +
+            '<rect y="90" width="800" height="390" fill="url(#ground)"/>' +
+            // Curb & horizon
+            '<rect y="88" width="800" height="10" fill="#a8a29e"/>' +
+            '<path d="M0,385 Q400,360 800,385 L800,480 L0,480 Z" fill="#27272a" opacity="0.45"/>' +
+            // White solid perspective guide lines (matching Mazda 6 GJ photo)
+            '<line x1="205" y1="480" x2="345" y2="235" stroke="#ffffff" stroke-width="6"/>' +
+            '<line x1="595" y1="480" x2="455" y2="235" stroke="#ffffff" stroke-width="6"/>' +
+            // Green / Yellow / Red outer segments along the white lines
+            '<line x1="336" y1="250" x2="314" y2="288" stroke="#22c55e" stroke-width="5"/>' +
+            '<line x1="464" y1="250" x2="486" y2="288" stroke="#22c55e" stroke-width="5"/>' +
+            '<line x1="306" y1="302" x2="274" y2="358" stroke="#facc15" stroke-width="6"/>' +
+            '<line x1="494" y1="302" x2="526" y2="358" stroke="#facc15" stroke-width="6"/>' +
+            '<line x1="264" y1="374" x2="220" y2="452" stroke="#ef4444" stroke-width="7"/>' +
+            '<line x1="536" y1="374" x2="580" y2="452" stroke="#ef4444" stroke-width="7"/>' +
+            // Red dashed horizontal bumper arc
+            '<path d="M195,430 Q400,398 605,430" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="14 10"/>' +
+            // Bottom-center safety text with dark outline
+            '<text x="400" y="458" fill="#ffffff" stroke="#000000" stroke-width="3" paint-order="stroke" font-family="sans-serif" font-size="18" text-anchor="middle">Check surroundings for safety</text>' +
+            (withPsm
+                ? '<g transform="translate(650,24)">' +
+                  '<rect x="0" y="0" width="110" height="215" rx="55" fill="rgba(0,0,0,0.72)"/>' +
+                  // Front radar arcs
+                  '<path d="M20,42 Q55,14 90,42" fill="none" stroke="#374151" stroke-width="9"/>' +
+                  '<path d="M27,54 Q55,30 83,54" fill="none" stroke="#22c55e" stroke-width="8"/>' +
+                  // Rear radar arcs
+                  '<path d="M20,173 Q55,201 90,173" fill="none" stroke="#374151" stroke-width="9"/>' +
+                  '<path d="M27,161 Q55,185 83,161" fill="none" stroke="#eab308" stroke-width="8"/>' +
+                  // White top-down car
+                  '<rect x="36" y="60" width="38" height="95" rx="14" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>' +
+                  '<rect x="41" y="76" width="28" height="18" rx="4" fill="#1e293b"/>' +
+                  '<rect x="41" y="126" width="28" height="14" rx="3" fill="#1e293b"/>' +
+                  '</g>'
+                : '') +
+            '</svg>'
+        );
+    }
+
+    function buildTvm360Svg() {
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">' +
+            '<rect width="800" height="480" fill="#000000"/>' +
+            // Top safety text
+            '<text x="252" y="28" fill="#ffffff" font-family="sans-serif" font-size="16" text-anchor="middle">Check surroundings for safety</text>' +
+            // Left camera box
+            '<rect x="16" y="42" width="472" height="332" fill="#4b5563"/>' +
+            '<rect x="16" y="42" width="472" height="62" fill="#93c5fd"/>' +
+            '<rect x="16" y="102" width="472" height="10" fill="#a8a29e"/>' +
+            // Cyan/yellow/red guidelines (matching 360 split-screen photo)
+            '<line x1="168" y1="205" x2="88" y2="372" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 6"/>' +
+            '<line x1="336" y1="205" x2="416" y2="372" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 6"/>' +
+            '<line x1="145" y1="255" x2="359" y2="255" stroke="#facc15" stroke-width="4"/>' +
+            '<line x1="108" y1="332" x2="396" y2="332" stroke="#ef4444" stroke-width="5"/>' +
+            '<line x1="108" y1="332" x2="88" y2="372" stroke="#ef4444" stroke-width="6"/>' +
+            '<line x1="396" y1="332" x2="416" y2="372" stroke="#ef4444" stroke-width="6"/>' +
+            // Right 360 top-down stitched view
+            '<rect x="500" y="42" width="284" height="372" fill="#52525b"/>' +
+            // Stitched camera trapezoid seams
+            '<polygon points="500,42 784,42 678,125 606,125" fill="#71717a" stroke="#18181b" stroke-width="1.5"/>' +
+            '<polygon points="500,414 784,414 678,305 606,305" fill="#71717a" stroke="#18181b" stroke-width="1.5"/>' +
+            // Rear yellow trajectory lines in 360 pane
+            '<line x1="612" y1="312" x2="604" y2="410" stroke="#facc15" stroke-width="4"/>' +
+            '<line x1="672" y1="312" x2="680" y2="410" stroke="#facc15" stroke-width="4"/>' +
+            // Top-down car in 360 pane
+            '<rect x="602" y="122" width="80" height="186" rx="26" fill="#e2e8f0" stroke="#18181b" stroke-width="3"/>' +
+            '<rect x="614" y="156" width="56" height="36" rx="6" fill="#1e293b"/>' +
+            '<rect x="614" y="250" width="56" height="24" rx="5" fill="#1e293b"/>' +
+            '<rect x="593" y="168" width="9" height="16" rx="3" fill="#cbd5e1"/>' +
+            '<rect x="682" y="168" width="9" height="16" rx="3" fill="#cbd5e1"/>' +
+            // Bottom-right P/// OFF + mini car icon
+            '<text x="415" y="440" fill="#f8fafc" font-family="sans-serif" font-size="18" font-weight="bold">P///</text>' +
+            '<text x="415" y="458" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="bold">OFF</text>' +
+            '<rect x="466" y="428" width="18" height="32" rx="6" fill="none" stroke="#f8fafc" stroke-width="2"/>' +
+            '</svg>'
+        );
+    }
+
+    function buildTvmInhibitSvg() {
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">' +
+            '<rect width="800" height="480" fill="#000000"/>' +
+            '<text x="400" y="28" fill="#ffffff" font-family="sans-serif" font-size="16" text-anchor="middle">Check surroundings for safety</text>' +
+            // Wide fisheye camera feed
+            '<rect x="16" y="42" width="768" height="346" fill="#57534e"/>' +
+            '<rect x="16" y="42" width="768" height="62" fill="#93c5fd"/>' +
+            // Blue bumper corners at bottom-left and bottom-right
+            '<path d="M16,290 Q55,360 110,388 L16,388 Z" fill="#1d4ed8"/>' +
+            '<path d="M784,290 Q745,360 690,388 L784,388 Z" fill="#1d4ed8"/>' +
+            // Wide cyan & red side guide ticks
+            '<path d="M165,245 Q130,305 110,340" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="10 6"/>' +
+            '<path d="M635,245 Q670,305 690,340" fill="none" stroke="#38bdf8" stroke-width="5" stroke-dasharray="10 6"/>' +
+            '<line x1="115" y1="335" x2="100" y2="358" stroke="#ef4444" stroke-width="6"/>' +
+            '<line x1="685" y1="335" x2="700" y2="358" stroke="#ef4444" stroke-width="6"/>' +
+            // Bottom-right car icon with front sensor arc
+            '<path d="M736,416 Q750,406 764,416" fill="none" stroke="#facc15" stroke-width="3"/>' +
+            '<rect x="741" y="422" width="18" height="32" rx="6" fill="none" stroke="#f8fafc" stroke-width="2"/>' +
+            '</svg>'
+        );
+    }
+
+    function buildParkingSensorOnlySvg() {
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">' +
+            '<rect width="800" height="480" fill="#0f172a"/>' +
+            '<path d="M330,110 Q400,72 470,110" fill="none" stroke="#22c55e" stroke-width="10" opacity="0.85"/>' +
+            '<path d="M342,130 Q400,100 458,130" fill="none" stroke="#eab308" stroke-width="8" opacity="0.85"/>' +
+            '<path d="M330,370 Q400,408 470,370" fill="none" stroke="#ef4444" stroke-width="10" opacity="0.9"/>' +
+            '<path d="M342,350 Q400,380 458,350" fill="none" stroke="#eab308" stroke-width="8" opacity="0.85"/>' +
+            '<rect x="356" y="144" width="88" height="192" rx="26" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>' +
+            '<rect x="368" y="176" width="64" height="38" rx="6" fill="#1e293b"/>' +
+            '<rect x="368" y="274" width="64" height="28" rx="5" fill="#1e293b"/>' +
+            '<text x="400" y="452" fill="#cbd5e1" font-family="sans-serif" font-size="15" text-anchor="middle">Parking Sensor Display</text>' +
+            '</svg>'
+        );
+    }
+
+    var natguiBackdrop = null;
+    var lastBackdropKey = '';
+
+    function isPsmDrawerOpen() {
+        if (
+            document.querySelector(
+                '.ScreenSettings2CtrlSecondaryOpenBtn_En, .ScreenSettings2CtrlSlidePsmClosed'
+            )
+        ) {
+            return false;
+        }
+        return true;
+    }
+
+    function syncNatguiBackdrop() {
+        var fw = window.framework;
+        var uiaId = fw && fw.getCurrentApp ? fw.getCurrentApp() : '';
+        var ctxtId = fw && fw.getCurrCtxtId ? fw.getCurrCtxtId() : '';
+        var psmOpen = ctxtId === 'BUCAndPSMDisplay' ? isPsmDrawerOpen() : false;
+        var key = uiaId && ctxtId ? uiaId + '/' + ctxtId + ':' + (psmOpen ? '1' : '0') : '';
+        if (key === lastBackdropKey) {
+            return;
+        }
+        lastBackdropKey = key;
+        if (!natguiBackdrop) {
+            natguiBackdrop = document.createElement('div');
+            natguiBackdrop.id = 'mzd-emu-natgui-backdrop';
+            natguiBackdrop.style.cssText =
+                'position:fixed;top:0;left:0;width:800px;height:480px;pointer-events:none;z-index:0;display:none;';
+            document.body.insertBefore(natguiBackdrop, document.body.firstChild);
+        }
+        if (uiaId !== 'backupparking') {
+            natguiBackdrop.style.display = 'none';
+            natguiBackdrop.innerHTML = '';
+            return;
+        }
+        natguiBackdrop.style.display = 'block';
+        if (ctxtId === 'ParkingSensorDisplay') {
+            natguiBackdrop.innerHTML = buildParkingSensorOnlySvg();
+        } else if (ctxtId === 'TVMCameraInhibit' || ctxtId === 'TVMVideoSettingsInhibit') {
+            natguiBackdrop.innerHTML = buildTvmInhibitSvg();
+        } else if (ctxtId === 'TVMCameraDisplay' || ctxtId === 'TVMVideoSettings') {
+            natguiBackdrop.innerHTML = buildTvm360Svg();
+        } else if (ctxtId === 'BUCAndPSMDisplay') {
+            natguiBackdrop.innerHTML = buildCameraSvg(psmOpen);
+        } else {
+            natguiBackdrop.innerHTML = buildCameraSvg(false);
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         buildPanel();
         checkUrlScreenParam();
+        setInterval(syncNatguiBackdrop, 120);
         // The port is the server's setting, read from the same file the servers use.
         fetch('/emulator/runtime.json')
             .then(function (r) {

@@ -20,6 +20,7 @@ const smsApp = require('./uia/smsApp');
 const dabApp = require('./uia/dabApp');
 const usbaudioApp = require('./uia/usbaudioApp');
 const btaudioApp = require('./uia/btaudioApp');
+const backupparkingApp = require('./uia/backupparkingApp');
 
 // Every application, plus the common one for the shared Global.* events, owns its events: each
 // exports `events`, a table of eventId -> handler(ws, params, uiaId, eventId), like the
@@ -43,7 +44,8 @@ const applications = [
     smsApp,
     dabApp,
     usbaudioApp,
-    btaudioApp
+    btaudioApp,
+    backupparkingApp
 ];
 
 function buildEventTable(modules) {

@@ -110,11 +110,13 @@ change a port.
 virtual car itself: region, vehicle model, HUD type, which hardware
 features are fitted (navigation SD card, Bose audio, Apple CarPlay, Android
 Auto, Bluetooth phone link), and whether mocked apps populate sample data or
-empty states (`fmRadioData`, `contactsData`, `contactAvatars`, `callHistoryData`,
-`smsData`, `wifiNetworks`, `ecoEnergyData`). This is fixed vehicle identity and
-data configuration, not something the driver changes from the UI — edit it to
-simulate a different market, equipment level, or empty-list state, then restart
-the servers.
+data (`fmRadioData`, `dabData`, `usbaudioData`, `btaudioData`, `contactsData`,
+`contactAvatars`, `callHistoryData`, `smsData`, `wifiNetworks`, `ecoEnergyData`).
+This is fixed vehicle identity and data configuration, not something the driver
+changes from the UI — edit it to simulate a different market, equipment level,
+or empty-list state, then restart the servers. (When `appleCarPlayConnection`
+or `androidAutoConnection` is `"On"`, USB 1 stays unavailable for USB Audio in
+the Entertainment menu because projection uses USB 1.)
 
 ### User settings
 
@@ -156,14 +158,15 @@ on the screen, not every message on the wire:
 - `launcher/` starts both servers and stops them together (`start-all.js`) and
   opens the browser (`open-browser.js`).
 - `client/` (next to `server/`) holds the files that run in the browser, not on the server:
-  the compatibility shims (`ui-polyfills.html`) and the emulator-only scripts
+  the compatibility shims (`ui-polyfills.html`), the emulator-only scripts
   that play the boot videos (`ui-wayland.js`) and show the controls panel
-  (`ui-controls.js`).
+  (`ui-controls.js`), and static emulator assets (`album-cover.svg`).
 - `mmui/` is the stand-in for the head unit's MMUI process:
     - `uia/` has one handler per application, named after the firmware `uiaId`
       values from `jci/mmui/mmui_config.xml` (`system`, `syssettings`,
       `vehsettings`, `audiosettings`, `btpairing`, `netmgmt`, `sysupdate`,
-      `schedmaint`, `ecoenergy`, `fmradio`, `phone`, `contacts`, `sms`), plus
+      `schedmaint`, `ecoenergy`, `stitcher`, `fmradio`, `dab`, `usbaudio`,
+      `btaudio`, `favorites`, `phone`, `contacts`, `sms`, `backupparking`), plus
       `commonApp.js` for the shared `Global.*` events. Each exports an `events`
       table that `dispatcher.js` looks up.
     - `services/` holds what the firmware does in separate services: settings,
@@ -171,8 +174,8 @@ on the screen, not every message on the wire:
     - `state/` keeps the navigation (go-back) stack.
 - `server/services/` holds the mock transport responders for `dbapi`
   (`mockDbapi.js`) and `appsdk` (`mockAppsdk.js`), serving seeded contacts
-  (with deterministic SVG avatars), call history, FM stations, and SMS/preset
-  messages.
+  (with deterministic SVG avatars), call history, FM stations, USB media
+  browsing (`usbms`), and SMS/preset messages.
 - Tests sit next to the code they test (`systemApp.test.js` beside `systemApp.js`);
   shared test helpers are in `testing/`: `state.js` (`useCleanState()` puts the
   MMUI state back after every test), `mockWs.js` (a fake GUI socket and queries on
@@ -203,6 +206,31 @@ other path, including the server code, settings and `.git`, answers 404.
 - **FM Radio (`fmradio`):** Now Playing, Tune, Station List, Auto Memory, and
   Settings screens with frequency stepping, preset seeking, and RDS/metadata
   status (`fmRadioData`).
+- **DAB Radio (`dab`):** Now Playing, Station List, Settings, Seek, Scan, and
+  Traffic Alert (`TA`) toggle (`dabData`).
+- **USB Audio (`usbaudio`):** Now Playing (with album cover artwork and
+  elapsed-time playback), Root Menu (`USBAudio`), Songs List (`Songs`), and
+  Artists/Albums/Genres/Playlists/Folders browsing via `usbms` AppSDK, plus
+  Repeat/Shuffle (`usbaudioData`).
+- **Bluetooth Audio (`btaudio`):** Now Playing (`NowPlayingAVRCP14`), Root Menu
+  (`FileNavigation` track list), Play/Pause/Next/Previous, and
+  Shuffle/Repeat/Scan (`btaudioData`).
+- **Backup Camera, 360° View & Parking Sensors (`backupparking`):**
+  - `BackupCameraDisplay` and `BUCAndPSMDisplay` (with collapsible PSM drawer
+    via `MiniViewOn`/`MiniViewOff`).
+  - `VideoSettings` (Adjust button → Brightness, Contrast, Tint, Color sliders
+    and Reset).
+  - `TVMCameraDisplay` and `TVMCameraInhibit` (360° View with `LHD`/`RHD`
+    button placement from `destinationCode` and `SelectCVC` toggle).
+  - `ParkingSensorDisplay` (parking sensors view without backup camera or 360°
+    view).
+  - **How to enter:** In the side control panel under **Simulated Apps & Views**,
+    select **Backup Camera**, **Backup Camera + PSM**, **Backup Camera: Video
+    Settings**, **360° View (TVM Camera)**, **360° View (TVM Inhibit)**, or
+    **Parking Sensor Display** and click **Open View**; or pass `?screen=` in
+    the URL (`?screen=backupcamera`, `?screen=bucpsm`,
+    `?screen=backupvideosettings`, `?screen=tvmcamera`, `?screen=tvminhibit`,
+    `?screen=parkingsensor`).
 - **Phone & Call History (`phone`):** Dial Pad, Recent Calls (All/Missed tabs,
   tap entry to call), Active Call (with matched contact name and persistent
   avatar), DTMF keypad, Mute, and Hang up.
