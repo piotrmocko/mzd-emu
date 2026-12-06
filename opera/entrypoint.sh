@@ -8,6 +8,7 @@ SCREEN_DEPTH="${SCREEN_DEPTH:-24}"
 NOVNC_PORT="${NOVNC_PORT:-6080}"
 VNC_PORT="${VNC_PORT:-5900}"
 TARGET_URL="${TARGET_URL:-http://localhost:8080/jci/gui/index.html}"
+PREVIEW_URL="${PREVIEW_URL:-http://localhost:8081/cmu-tweaks-preview.html}"
 OPERA_PROFILE="${OPERA_PROFILE:-/tmp/opera-profile}"
 
 mkdir -p "${OPERA_PROFILE}/toolbar" "${HOME:-/root}/.config/openbox"
@@ -88,6 +89,8 @@ Time Update Interval=200
 
 ; Desktop container UI & feature trimming (keep menu/tabs/address bar/DevTools)
 Toolbar Configuration=${OPERA_PROFILE}/toolbar/standard_toolbar.ini
+Hot List File Ver2=${OPERA_PROFILE}/bookmarks.adr
+Personalbar Alignment=2
 Startup Type=2
 Speed Dial State=3
 Show Add Speed Dial Button=0
@@ -167,6 +170,12 @@ Developer Tools URL=http://dragonfly.op-test.net/
 EOF
 fi
 
+if [ ! -f "${OPERA_PROFILE}/bookmarks.adr" ]; then
+    printf 'Opera Hotlist version 2.0\nOptions: encoding = utf8, version=3\n\n' > "${OPERA_PROFILE}/bookmarks.adr"
+    printf '#URL\n\tID=11\n\tNAME=MZD Emulator\n\tURL=%s\n\tON PERSONALBAR=YES\n\tPERSONALBAR_POS=1\n\n' "${TARGET_URL}" >> "${OPERA_PROFILE}/bookmarks.adr"
+    printf '#URL\n\tID=12\n\tNAME=MZD Installer Preview\n\tURL=%s\n\tON PERSONALBAR=YES\n\tPERSONALBAR_POS=2\n' "${PREVIEW_URL}" >> "${OPERA_PROFILE}/bookmarks.adr"
+fi
+
 # Strip window decorations and maximize Opera inside the virtual display.
 cat > "${HOME:-/root}/.config/openbox/rc.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -207,6 +216,19 @@ cleanup() {
     kill "${NOVNC_PID}" "${VNC_PID}" "${OPENBOX_PID}" "${XVFB_PID}" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
+
+VNC_TITLE="Open in your browser:"
+VNC_URL="http://localhost:${NOVNC_PORT}/vnc.html?autoconnect=1"
+BANNER_WIDTH=${#VNC_TITLE}
+[ "${#VNC_URL}" -gt "${BANNER_WIDTH}" ] && BANNER_WIDTH=${#VNC_URL}
+BANNER_BORDER=""
+i=0
+while [ "${i}" -lt "$((BANNER_WIDTH + 2))" ]; do
+    BANNER_BORDER="${BANNER_BORDER}═"
+    i=$((i + 1))
+done
+printf '\n╔%s╗\n║ %-*s ║\n║ %-*s ║\n╚%s╝\n\n' \
+    "${BANNER_BORDER}" "${BANNER_WIDTH}" "${VNC_TITLE}" "${BANNER_WIDTH}" "${VNC_URL}" "${BANNER_BORDER}"
 
 # shellcheck disable=SC2086
 exec /opt/opera/opera \

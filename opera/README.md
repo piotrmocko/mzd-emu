@@ -66,6 +66,7 @@ docker run --rm -p 6080:6080 \
 | Variable | Default | Description |
 | --- | --- | --- |
 | `TARGET_URL` | `http://localhost:8080/jci/gui/index.html` | URL opened by Opera on startup |
+| `PREVIEW_URL` | `http://localhost:8081/cmu-tweaks-preview.html` | Second seeded bookmark (`MZD Installer Preview`) |
 | `SCREEN_WIDTH` | `1280` | Xvfb viewport width |
 | `SCREEN_HEIGHT` | `900` | Xvfb viewport height |
 | `SCREEN_DEPTH` | `24` | Xvfb color depth |
