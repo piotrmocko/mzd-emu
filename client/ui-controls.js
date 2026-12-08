@@ -14,6 +14,7 @@
 
     var socket = null;
     var state = null;
+    var muteState = { muted: false };
     var sendTimer = null;
     var ui = {};
 
@@ -356,11 +357,63 @@
         ui.note = el('div', 'margin-top:6px;color:#666;font-size:12px;', '');
         panel.appendChild(ui.note);
         panel.appendChild(buildOutsideSwitch());
+        panel.appendChild(buildMuteControl());
         panel.appendChild(buildScreenNavigator());
         ui.link = el('div', 'margin-top:14px;font-size:12px;color:#999;', 'Connecting…');
         panel.appendChild(ui.link);
         // Outside the body: the body clips everything to the 800x480 screen.
         document.documentElement.appendChild(panel);
+    }
+
+    function sendMuteToggle() {
+        if (socket && socket.readyState === 1) {
+            socket.send(JSON.stringify({ type: 'toggleMute' }));
+        }
+    }
+
+    function buildMuteControl() {
+        var section = el('div', 'margin-top:14px;padding-top:14px;border-top:1px solid #eee;');
+        var header = el(
+            'div',
+            'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'
+        );
+        header.appendChild(el('span', 'font-weight:bold;', 'Audio'));
+        ui.muteStatus = el('span', 'font-weight:bold;color:#2a7;', 'Unmuted');
+        header.appendChild(ui.muteStatus);
+        section.appendChild(header);
+
+        ui.muteBtn = el(
+            'button',
+            'width:100%;padding:6px 10px;font-size:12px;font-weight:bold;cursor:pointer;background:#0078d4;color:#fff;border:none;border-radius:3px;',
+            'Mute Audio'
+        );
+        ui.muteBtn.disabled = true;
+        ui.muteBtn.addEventListener('click', sendMuteToggle);
+        section.appendChild(ui.muteBtn);
+
+        section.appendChild(
+            el(
+                'div',
+                'margin-top:6px;color:#666;font-size:11px;',
+                'Shows persistent mute screen on Now Playing views (e.g. FM Radio). Shortcut: V.'
+            )
+        );
+        return section;
+    }
+
+    function renderMute() {
+        if (!ui.muteBtn || !ui.muteStatus) {
+            return;
+        }
+        var connected = Boolean(socket && socket.readyState === 1);
+        var muted = Boolean(muteState && muteState.muted);
+        ui.muteBtn.disabled = !connected;
+        ui.muteBtn.style.opacity = connected ? '1' : '0.6';
+        ui.muteBtn.style.cursor = connected ? 'pointer' : 'default';
+        ui.muteBtn.textContent = muted ? 'Unmute Audio' : 'Mute Audio';
+        ui.muteBtn.style.background = muted ? '#dc3545' : '#0078d4';
+        ui.muteStatus.textContent = muted ? 'MUTED' : 'Unmuted';
+        ui.muteStatus.style.color = muted ? '#c00' : '#2a7';
     }
 
     function addMark(percent, label, color) {
@@ -427,16 +480,21 @@
         socket = new WebSocket('ws://' + location.hostname + ':' + port);
         socket.onopen = function () {
             ui.link.textContent = 'Connected to the emulator';
+            renderMute();
         };
         socket.onmessage = function (event) {
             var message = JSON.parse(event.data);
             if (message.type === 'temperature') {
                 state = message.state;
                 render();
+            } else if (message.type === 'mute') {
+                muteState = message.state || { muted: false };
+                renderMute();
             }
         };
         socket.onclose = function () {
             ui.link.textContent = 'Emulator not connected, retrying…';
+            renderMute();
             setTimeout(function () {
                 connect(port);
             }, RECONNECT_MS);
@@ -621,9 +679,30 @@
         }
     }
 
+    function onKeyDown(event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        var target = event.target;
+        var tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+        if (
+            tag === 'INPUT' ||
+            tag === 'SELECT' ||
+            tag === 'TEXTAREA' ||
+            (target && target.isContentEditable)
+        ) {
+            return;
+        }
+        if (event.key === 'v' || event.key === 'V') {
+            sendMuteToggle();
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         buildPanel();
+        renderMute();
         checkUrlScreenParam();
+        document.addEventListener('keydown', onKeyDown);
         setInterval(syncNatguiBackdrop, 120);
         // The port is the server's setting, read from the same file the servers use.
         fetch('/emulator/runtime.json')

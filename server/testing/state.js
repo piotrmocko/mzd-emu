@@ -5,6 +5,7 @@ const navigationState = require('../mmui/state/navigationState');
 const vehicleEquipment = require('../mmui/services/vehicleEquipment');
 const coldStart = require('../mmui/services/coldStart');
 const temperatureService = require('../mmui/services/temperatureService');
+const muteService = require('../mmui/services/muteService');
 const stitcherApp = require('../mmui/uia/stitcherApp');
 const { DIALOG_OWNERS } = require('../mmui/uia/commonApp');
 
@@ -41,6 +42,7 @@ function restoreSnapshot(snapshot) {
     navigationState.goBackStack.splice(0, Infinity, ...snapshot.goBackStack);
     settings.currentLanguageId = snapshot.currentLanguageId;
     temperatureService.reset();
+    muteService.reset();
 }
 
 // Call at the top of a test file or inside a describe(): every test of that scope starts from the

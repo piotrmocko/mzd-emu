@@ -256,6 +256,11 @@ other path, including the server code, settings and `.git`, answers 404.
   past-days cumulative fuel history (`ecoEnergyData`).
 - **Display Off (`syssettings`, `system`):** Turn Display Off action and wake on
   user interaction.
+- **Volume Mute (`common`, `client/ui-controls.js`):** Audio Mute toggle button
+  (or `V` key) in the side panel sends `Global.StatusUpdateVolumeOnOff`
+  (`VolumeOff`/`VolumeOn`), showing the persistent mute screen on Now Playing
+  views (such as FM Radio), a 3-second mute wink on other Entertainment views,
+  or a status bar notification elsewhere.
 - **Quick navigation (`client/ui-controls.js`):** Side-panel screen shortcuts,
   simulated incoming/active call controls, and `?screen=<id>` URL parameter
   support (e.g. `?screen=contacts`, `?screen=fmradio`, `?screen=dialpad`).

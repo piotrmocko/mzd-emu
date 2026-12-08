@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const systemApp = require('./systemApp');
 const coldStart = require('../services/coldStart');
+const muteService = require('../services/muteService');
 const settings = require('../services/settings');
 const vehicleEquipment = require('../services/vehicleEquipment');
 const { createMockWs, contexts, contextPaths, msgIds, payloadOf } = require('../../testing/mockWs');
@@ -38,6 +39,19 @@ describe('systemApp', () => {
             assert.deepEqual(contextPaths(ws), ['system/IntroAnimation']);
             // The startup context change does not itself become a back-stack entry.
             assert.deepEqual(backStack(), []);
+        });
+
+        it('GetStartupSettings emits VolumeOff when audio is muted at reconnect', () => {
+            muteService.setMuted(true);
+            const ws = createMockWs();
+            systemApp.handleGetStartupSettings(ws);
+            systemApp.cancelColdStart(ws);
+
+            const muteMsg = ws.messages.find(
+                (m) => m.uiaId === 'common' && m.msgId === 'Global.StatusUpdateVolumeOnOff'
+            );
+            assert.ok(muteMsg);
+            assert.deepEqual(muteMsg.params.payload, { volumeOnOffStatus: 'VolumeOff' });
         });
 
         it('the startup reply waits for the simulated boot time', (t) => {

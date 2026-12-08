@@ -19,6 +19,7 @@ const contactsApp = require('./contactsApp');
 const smsApp = require('./smsApp');
 const logger = require('../../logger');
 const coldStart = require('../services/coldStart');
+const muteService = require('../services/muteService');
 
 // Dialog state of this application (what the shared Global.Yes / Global.No answer, see commonApp.js).
 const dialogs = {
@@ -66,6 +67,9 @@ function handleGetStartupSettings(ws) {
     sendApplicationsState(ws);
 
     btpairingApp.sendPhoneConnectedStatus(ws);
+    if (muteService.isMuted()) {
+        muteService.sendMuteState(ws);
+    }
 
     startIntroAnimation(ws);
 }

@@ -10,6 +10,7 @@ const logger = require('./logger');
 const dispatcher = require('./mmui/dispatcher');
 const runtime = require('./config/runtime.json');
 const temperatureService = require('./mmui/services/temperatureService');
+const muteService = require('./mmui/services/muteService');
 const { useCleanState } = require('./testing/state');
 const { captureLogs } = require('./testing/logs');
 const { connect, occupyPort } = require('./testing/wsClient');
@@ -22,6 +23,8 @@ const isClock = (m) => m.msgId === 'SendCurrentTimeEpoch';
 const isHome = (m) => m.msgType === 'ctxtChg' && m.ctxtId === 'HomeScreen';
 const isTemperature = (celsius) => (m) =>
     m.type === 'temperature' && (celsius === undefined || m.state.temperatureC === celsius);
+const isMute = (muted) => (m) =>
+    m.type === 'mute' && (muted === undefined || m.state.muted === muted);
 const HOME = { uiaId: 'system', eventId: 'Global.IntentHome' };
 
 // The message JSON.parse gives for `text`, as the server logs it.
@@ -242,11 +245,16 @@ describe('mmui-server', { timeout: 10000 }, () => {
         it('the control socket ignores messages it does not know', async (t) => {
             const panel = await connect(t, mmui.ports.control);
             await panel.next(isTemperature());
+            await panel.next(isMute(false));
             panel.send('not json');
             panel.send({ type: 'somethingElse', value: 90 });
             panel.send({ type: 'setTemperature', value: 60 });
             await panel.next(isTemperature(60));
-            assert.equal(panel.received.length, 2, 'only the valid change was answered');
+            assert.equal(
+                panel.received.filter(isTemperature()).length,
+                2,
+                'only the valid change was answered'
+            );
         });
 
         it('a connecting GUI is watched by the temperature service', async (t) => {
@@ -256,6 +264,32 @@ describe('mmui-server', { timeout: 10000 }, () => {
             temperatureService.poll();
             const over = await gui.next((m) => m.msgId === 'DisplayOverTemperature');
             assert.deepEqual(over.params.payload, { displayOverTemperature: true });
+        });
+
+        it('the control socket reports mute state and forwards toggles to the GUI', async (t) => {
+            const gui = await connect(t, mmui.ports.guiifm);
+            await gui.next(isClock);
+            const panel = await connect(t, mmui.ports.control);
+            const initial = await panel.next(isMute());
+            assert.equal(initial.state.muted, false);
+
+            panel.send({ type: 'toggleMute' });
+            await panel.next(isMute(true));
+            assert.equal(muteService.isMuted(), true);
+            const mutedMsg = await gui.next((m) => m.msgId === 'Global.StatusUpdateVolumeOnOff');
+            assert.deepEqual(mutedMsg.params.payload, { volumeOnOffStatus: 'VolumeOff' });
+
+            panel.send({ type: 'setMuted', muted: false });
+            await panel.next(
+                (m) => isMute(false)(m) && panel.received.filter(isMute(false)).length === 2
+            );
+            assert.equal(muteService.isMuted(), false);
+            const unmutedMsg = await gui.next(
+                (m) =>
+                    m.msgId === 'Global.StatusUpdateVolumeOnOff' &&
+                    m.params.payload.volumeOnOffStatus === 'VolumeOn'
+            );
+            assert.deepEqual(unmutedMsg.params.payload, { volumeOnOffStatus: 'VolumeOn' });
         });
     });
 

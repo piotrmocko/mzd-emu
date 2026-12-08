@@ -3,6 +3,7 @@ const WebSocketServer = require('ws').Server;
 const logger = require('./logger');
 const startup = require('./mmui/services/startup');
 const temperatureService = require('./mmui/services/temperatureService');
+const muteService = require('./mmui/services/muteService');
 const { createControlServer } = require('./mmui/controlPanel');
 const handleMmuiEvent = require('./mmui/dispatcher');
 const mockDbapi = require('./services/mockDbapi');
@@ -61,6 +62,7 @@ function attachGuiifmEndpoint(server, emulatorControls) {
         logger.success('gui', 'connected');
         if (emulatorControls) {
             temperatureService.attach(ws);
+            muteService.attach(ws);
         }
         startup.sendCurrentTimeEpoch(ws);
 
