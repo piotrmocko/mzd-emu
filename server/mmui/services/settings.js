@@ -78,6 +78,7 @@ requireAllowedValue('phoneBluetoothConnection', VEHICLE_CONFIG.phoneBluetoothCon
     'On',
     'Off'
 ]);
+requireAllowedValue('phoneBluetoothDevices', VEHICLE_CONFIG.phoneBluetoothDevices, ['On', 'Off']);
 requireAllowedValue('appleCarPlayAvailable', VEHICLE_CONFIG.appleCarPlayAvailable, ['On', 'Off']);
 requireAllowedValue('appleWirelessCarPlayAvailable', VEHICLE_CONFIG.appleWirelessCarPlayAvailable, [
     'On',
@@ -85,6 +86,7 @@ requireAllowedValue('appleWirelessCarPlayAvailable', VEHICLE_CONFIG.appleWireles
 ]);
 requireAllowedValue('appleCarPlayConnection', VEHICLE_CONFIG.appleCarPlayConnection, ['On', 'Off']);
 requireAllowedValue('appleCarPlaySettings', VEHICLE_CONFIG.appleCarPlaySettings, ['On', 'Off']);
+requireAllowedValue('appleCarPlayDevices', VEHICLE_CONFIG.appleCarPlayDevices, ['On', 'Off']);
 requireAllowedValue('androidAutoAvailable', VEHICLE_CONFIG.androidAutoAvailable, ['On', 'Off']);
 requireAllowedValue('androidAutoConnection', VEHICLE_CONFIG.androidAutoConnection, ['On', 'Off']);
 requireAllowedValue('androidAutoSettings', VEHICLE_CONFIG.androidAutoSettings, ['On', 'Off']);
@@ -550,10 +552,12 @@ const HARDWARE_CONFIG = {
     // keeps as uiaSystem_phoneAudioProfileConnStatus). It is separate from the Bluetooth switch of the head unit:
     // Bluetooth can be On while the phone's own Bluetooth is off. "On" = connected. See stitcherApp.js.
     phoneBluetoothConnection: VEHICLE_CONFIG.phoneBluetoothConnection,
+    phoneBluetoothDevices: VEHICLE_CONFIG.phoneBluetoothDevices,
     appleCarPlayAvailable: VEHICLE_CONFIG.appleCarPlayAvailable,
     appleWirelessCarPlayAvailable: VEHICLE_CONFIG.appleWirelessCarPlayAvailable,
     appleCarPlayConnection: VEHICLE_CONFIG.appleCarPlayConnection,
     appleCarPlaySettings: VEHICLE_CONFIG.appleCarPlaySettings,
+    appleCarPlayDevices: VEHICLE_CONFIG.appleCarPlayDevices,
     androidAutoAvailable: VEHICLE_CONFIG.androidAutoAvailable,
     androidAutoConnection: VEHICLE_CONFIG.androidAutoConnection,
     androidAutoSettings: VEHICLE_CONFIG.androidAutoSettings,

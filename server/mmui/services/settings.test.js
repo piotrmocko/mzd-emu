@@ -19,7 +19,14 @@ describe('settings', () => {
 
         it('HARDWARE_CONFIG mirrors config/vehicle.json and is no user setting', () => {
             const vehicle = JSON.parse(fs.readFileSync(settings.VEHICLE_CONFIG_FILE, 'utf8'));
-            for (const key of ['region', 'vehicleType', 'hudType', 'phoneBluetoothConnection']) {
+            for (const key of [
+                'region',
+                'vehicleType',
+                'hudType',
+                'phoneBluetoothConnection',
+                'phoneBluetoothDevices',
+                'appleCarPlayDevices'
+            ]) {
                 assert.equal(settings.HARDWARE_CONFIG[key], vehicle[key], key);
             }
             assert.equal(settings.currentSettings.region, undefined);

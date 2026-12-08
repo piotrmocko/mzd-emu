@@ -7,10 +7,11 @@ const { createMockWs, contexts, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack } = require('../../testing/state');
 
 // What sendPhoneConnectedStatus (the status bar and the paired list) reports for the given
-// head unit Bluetooth switch and the mock phone's own Bluetooth link.
-function phoneStatus(bluetooth, link) {
+// head unit Bluetooth switch, the mock phone's own Bluetooth link, and the paired devices toggle.
+function phoneStatus(bluetooth, link, devices = 'On') {
     settings.currentSettings.bluetooth = bluetooth;
     settings.HARDWARE_CONFIG.phoneBluetoothConnection = link;
+    settings.HARDWARE_CONFIG.phoneBluetoothDevices = devices;
     const ws = createMockWs();
     btpairingApp.sendPhoneConnectedStatus(ws);
     return {
@@ -25,17 +26,19 @@ describe('btpairingApp', () => {
 
     describe('Bluetooth state', () => {
         it('carries the switch, the head unit identity and the projection status', () => {
-            for (const [bluetooth, status] of [
-                ['On', 1],
-                ['Off', 0]
+            for (const [bluetooth, devices, status, expectedCount] of [
+                ['On', 'On', 1, 2],
+                ['On', 'Off', 1, 0],
+                ['Off', 'On', 0, 0]
             ]) {
                 settings.currentSettings.bluetooth = bluetooth;
+                settings.HARDWARE_CONFIG.phoneBluetoothDevices = devices;
                 const ws = createMockWs();
                 btpairingApp.sendBluetoothState(ws);
 
                 const list = payloadOf(ws, 'BTStatusAndList').pairedDeviceList;
-                assert.equal(list.status, status, bluetooth);
-                assert.deepEqual(list.listItem, []);
+                assert.equal(list.status, status, `${bluetooth}/${devices}`);
+                assert.equal(list.listItem.length, expectedCount, `${bluetooth}/${devices}`);
                 assert.equal(payloadOf(ws, 'DeviceInfo').DeviceInfoMsg.deviceName, 'Mazda');
                 const cpConnected =
                     (settings.HARDWARE_CONFIG.appleCarPlayAvailable === 'On' ||
@@ -75,13 +78,25 @@ describe('btpairingApp', () => {
     });
 
     describe('the mock phone', () => {
-        it('is listed as connected only while its own Bluetooth link is On', () => {
-            assert.equal(phoneStatus('On', 'On').list.listItem[0].status, 1);
-            // The head unit's Bluetooth On, the phone's own off: listed, but not connected.
-            const linkOff = phoneStatus('On', 'Off').list.listItem[0];
-            assert.equal(linkOff.status, 0);
-            assert.equal(linkOff.itemLabel, 'Mock Phone');
-            assert.equal(linkOff.connect_disconnect_Success, 0);
+        it('lists two paired devices when phoneBluetoothDevices is On, with the first connected when phoneBluetoothConnection is On', () => {
+            const connected = phoneStatus('On', 'On');
+            assert.equal(connected.list.listItem.length, 2);
+            assert.equal(connected.list.listItem[0].itemLabel, 'iPhone 15 Pro');
+            assert.equal(connected.list.listItem[0].status, 1);
+            assert.equal(connected.list.listItem[0].connect_disconnect_Success, 3);
+            assert.equal(connected.list.listItem[1].itemLabel, 'Pixel 8');
+            assert.equal(connected.list.listItem[1].status, 0);
+            assert.equal(connected.list.listItem[1].connect_disconnect_Success, 0);
+
+            // The head unit's Bluetooth On, the phone's own off: both listed, neither connected.
+            const linkOff = phoneStatus('On', 'Off');
+            assert.equal(linkOff.list.listItem.length, 2);
+            for (const device of linkOff.list.listItem) {
+                assert.equal(device.status, 0);
+                assert.equal(device.connect_disconnect_Success, 0);
+            }
+
+            assert.deepEqual(phoneStatus('On', 'On', 'Off').list.listItem, []);
             assert.deepEqual(phoneStatus('Off', 'On').list.listItem, []);
         });
 
@@ -91,7 +106,7 @@ describe('btpairingApp', () => {
             assert.equal(on.battery.currValue, 4);
             assert.equal(on.battery.PhoneBatteryStatusAvailable, true);
             assert.equal(on.list.status, 1);
-            assert.equal(on.list.listItem.length, 1);
+            assert.equal(on.list.listItem.length, 2);
 
             const off = phoneStatus('Off', 'On');
             assert.equal(off.signal, -1);

@@ -110,8 +110,9 @@ change a port.
 virtual car itself: region, vehicle model, HUD type, which hardware
 features are fitted (navigation SD card, Bose audio, Apple CarPlay, Android
 Auto, Bluetooth phone link), and whether mocked apps populate sample data or
-data (`fmRadioData`, `dabData`, `usbaudioData`, `btaudioData`, `contactsData`,
-`contactAvatars`, `callHistoryData`, `smsData`, `wifiNetworks`, `ecoEnergyData`).
+devices (`fmRadioData`, `dabData`, `usbaudioData`, `btaudioData`, `contactsData`,
+`contactAvatars`, `callHistoryData`, `smsData`, `wifiNetworks`, `ecoEnergyData`,
+`phoneBluetoothDevices`, `appleCarPlayDevices`).
 This is fixed vehicle identity and data configuration, not something the driver
 changes from the UI — edit it to simulate a different market, equipment level,
 or empty-list state, then restart the servers. (When `appleCarPlayConnection`

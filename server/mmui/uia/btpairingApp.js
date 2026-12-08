@@ -4,6 +4,8 @@ const settings = require('../services/settings');
 const navigationState = require('../state/navigationState');
 const logger = require('../../logger');
 
+const MOCK_BT_DEVICES = [{ itemLabel: 'iPhone 15 Pro' }, { itemLabel: 'Pixel 8' }];
+
 let pairCode = '0000';
 
 function sendMsg(ws, msgId, payload) {
@@ -26,8 +28,26 @@ function bluetoothStatusPayload(listItem) {
     };
 }
 
+function pairedDeviceListItems() {
+    if (
+        settings.currentSettings.bluetooth !== 'On' ||
+        settings.HARDWARE_CONFIG.phoneBluetoothDevices !== 'On'
+    ) {
+        return [];
+    }
+    const phoneConnected = settings.HARDWARE_CONFIG.phoneBluetoothConnection === 'On';
+    return MOCK_BT_DEVICES.map((device, index) => {
+        const connected = index === 0 && phoneConnected;
+        return {
+            itemLabel: device.itemLabel,
+            status: connected ? 1 : 0,
+            connect_disconnect_Success: connected ? 3 : 0
+        };
+    });
+}
+
 function sendBluetoothState(ws) {
-    sendMsg(ws, 'BTStatusAndList', bluetoothStatusPayload([]));
+    sendMsg(ws, 'BTStatusAndList', bluetoothStatusPayload(pairedDeviceListItems()));
     sendMsg(ws, 'DeviceInfo', {
         DeviceInfoMsg: {
             deviceName: 'Mazda',
@@ -116,36 +136,12 @@ function handleCancel(ws) {
     return true;
 }
 
-// Report the emulator's mock phone to the status bar.
+// Report the emulator's mock phones to the status bar.
 function sendPhoneConnectedStatus(ws) {
     const bluetoothOn = settings.currentSettings.bluetooth === 'On';
-    // The mock phone is in the list while Bluetooth is On, but it is connected only when its own Bluetooth is "on"
-    // (config/vehicle.json, phoneBluetoothConnection).
-    const phoneConnected =
-        bluetoothOn && settings.HARDWARE_CONFIG.phoneBluetoothConnection === 'On';
-    ws.send(
-        JSON.stringify({
-            msgType: 'msg',
-            uiaId: 'btpairing',
-            msgId: 'BTStatusAndList',
-            params: {
-                payload: {
-                    pairedDeviceList: {
-                        status: bluetoothOn ? 1 : 0,
-                        listItem: bluetoothOn
-                            ? [
-                                  {
-                                      itemLabel: 'Mock Phone',
-                                      status: phoneConnected ? 1 : 0,
-                                      connect_disconnect_Success: phoneConnected ? 1 : 0
-                                  }
-                              ]
-                            : []
-                    }
-                }
-            }
-        })
-    );
+    // The mock phones are in the list while Bluetooth and phoneBluetoothDevices are On;
+    // the first device is connected only when phoneBluetoothConnection is On.
+    sendMsg(ws, 'BTStatusAndList', bluetoothStatusPayload(pairedDeviceListItems()));
 
     ws.send(
         JSON.stringify({

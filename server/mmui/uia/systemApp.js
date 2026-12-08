@@ -26,6 +26,25 @@ const dialogs = {
     introAnimationActive: false
 };
 
+const MOCK_CARPLAY_DEVICES = [
+    {
+        clientId: 1,
+        friendlyName: 'iPhone 15 Pro',
+        connectMode: 1,
+        serialId: 'cp-1',
+        btMacAddress: '00:11:22:33:44:55',
+        isPaired: true
+    },
+    {
+        clientId: 2,
+        friendlyName: 'iPhone 13 mini',
+        connectMode: 1,
+        serialId: 'cp-2',
+        btMacAddress: '00:11:22:33:44:66',
+        isPaired: true
+    }
+];
+
 function handleGetStartupSettings(ws) {
     startup.sendStartupSettings(ws);
     syssettingsApp.sendDisplayState(ws);
@@ -323,7 +342,7 @@ function sendRemoteUiStatus(ws, carplayConnected, aaConnected) {
         sendSystemMsg(ws, 'StatusMenuVisibleCarPlay', {
             appName: 'carplay',
             state: 'Visible',
-            deviceName: 'iPhone'
+            deviceName: MOCK_CARPLAY_DEVICES[0].friendlyName
         });
     } else if (aaConnected) {
         sendSystemMsg(ws, 'StatusMenuVisibleAndroidAuto', {
@@ -334,7 +353,7 @@ function sendRemoteUiStatus(ws, carplayConnected, aaConnected) {
         sendSystemMsg(ws, 'StatusMenuVisibleCarPlay', {
             appName: 'carplay',
             state: 'Hidden',
-            deviceName: 'iPhone'
+            deviceName: MOCK_CARPLAY_DEVICES[0].friendlyName
         });
         sendSystemMsg(ws, 'StatusMenuVisibleAndroidAuto', {
             appName: 'androidauto',
@@ -426,11 +445,12 @@ function handleSelectActiveCall(ws) {
 }
 
 function handleSelectCarPlay(ws) {
+    const hasDevices = settings.HARDWARE_CONFIG.appleCarPlayDevices === 'On';
     const carplayConnected =
         (settings.HARDWARE_CONFIG.appleCarPlayAvailable === 'On' ||
             settings.HARDWARE_CONFIG.appleWirelessCarPlayAvailable === 'On') &&
         settings.HARDWARE_CONFIG.appleCarPlayConnection === 'On';
-    if (carplayConnected) {
+    if (hasDevices) {
         ws.send(
             JSON.stringify({
                 msgType: 'msg',
@@ -438,37 +458,39 @@ function handleSelectCarPlay(ws) {
                 msgId: 'SendDeviceListInfo',
                 params: {
                     payload: {
-                        devicelistsize: 1,
+                        devicelistsize: MOCK_CARPLAY_DEVICES.length,
                         devicelistInfo: {
-                            CarplayDeviceList: [
-                                {
-                                    clientId: 1,
-                                    friendlyName: 'iPhone',
-                                    connectMode: 1,
-                                    serialId: 'cp-1',
-                                    btMacAddress: '00:11:22:33:44:55',
-                                    isPaired: true
-                                }
-                            ]
+                            CarplayDeviceList: MOCK_CARPLAY_DEVICES
                         }
                     }
                 }
             })
         );
-        ws.send(
-            JSON.stringify({
-                msgType: 'msg',
-                uiaId: 'carplay',
-                msgId: 'SendCPSessionState',
-                params: {
-                    payload: {
-                        state: true,
-                        btMacAddress: '00:11:22:33:44:55',
-                        serialId: 'cp-1'
+        if (carplayConnected) {
+            ws.send(
+                JSON.stringify({
+                    msgType: 'msg',
+                    uiaId: 'carplay',
+                    msgId: 'SendCPSessionState',
+                    params: {
+                        payload: {
+                            state: true,
+                            btMacAddress: MOCK_CARPLAY_DEVICES[0].btMacAddress,
+                            serialId: MOCK_CARPLAY_DEVICES[0].serialId
+                        }
                     }
-                }
-            })
-        );
+                })
+            );
+        } else {
+            ws.send(
+                JSON.stringify({
+                    msgType: 'msg',
+                    uiaId: 'carplay',
+                    msgId: 'SendCPSessionState',
+                    params: { payload: { state: false } }
+                })
+            );
+        }
     } else {
         ws.send(
             JSON.stringify({
@@ -627,6 +649,7 @@ const events = {
     SelectCarPlay: (ws) => handleSelectCarPlay(ws),
     SelectCarPlayWifi: (ws) => handleSelectCarPlay(ws),
     SelectAppleCarPlay: (ws) => handleSelectCarPlay(ws),
+    SelectCPDevice: (ws) => sendContextChange(ws, 'carplay', 'Device'),
     DisplayOffGUIActivity: (ws) => handleDisplayOffGUIActivity(ws),
     DisplayOffNotificationEvent: (ws) => handleDisplayOffGUIActivity(ws)
 };

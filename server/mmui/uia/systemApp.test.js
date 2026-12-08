@@ -5,7 +5,7 @@ const systemApp = require('./systemApp');
 const coldStart = require('../services/coldStart');
 const settings = require('../services/settings');
 const vehicleEquipment = require('../services/vehicleEquipment');
-const { createMockWs, contexts, contextPaths, msgIds } = require('../../testing/mockWs');
+const { createMockWs, contexts, contextPaths, msgIds, payloadOf } = require('../../testing/mockWs');
 const { useCleanState, setBackStack, backStack, backStackPaths } = require('../../testing/state');
 const { useMockTimers } = require('../../testing/timers');
 
@@ -364,7 +364,7 @@ describe('systemApp', () => {
     });
 
     describe('CarPlay', () => {
-        it('SelectCarPlay and SelectCarPlayWifi open carplay/DeviceList', () => {
+        it('SelectCarPlay, SelectCarPlayWifi, and SelectAppleCarPlay open carplay/DeviceList', () => {
             const ws = createMockWs();
             systemApp.events.SelectCarPlay(ws);
             assert.deepEqual(contextPaths(ws), ['carplay/DeviceList']);
@@ -372,6 +372,59 @@ describe('systemApp', () => {
             const wsWifi = createMockWs();
             systemApp.events.SelectCarPlayWifi(wsWifi);
             assert.deepEqual(contextPaths(wsWifi), ['carplay/DeviceList']);
+
+            const wsSettings = createMockWs();
+            systemApp.events.SelectAppleCarPlay(wsSettings);
+            assert.deepEqual(contextPaths(wsSettings), ['carplay/DeviceList']);
+        });
+
+        it('sends two paired devices and inactive session when appleCarPlayDevices is On and disconnected', () => {
+            hardware.appleCarPlayDevices = 'On';
+            hardware.appleCarPlayConnection = 'Off';
+            const ws = createMockWs();
+            systemApp.events.SelectAppleCarPlay(ws);
+
+            const info = payloadOf(ws, 'SendDeviceListInfo');
+            assert.equal(info.devicelistsize, 2);
+            assert.equal(info.devicelistInfo.CarplayDeviceList.length, 2);
+            assert.deepEqual(
+                info.devicelistInfo.CarplayDeviceList.map((d) => d.isPaired),
+                [true, true]
+            );
+            assert.deepEqual(payloadOf(ws, 'SendCPSessionState'), { state: false });
+        });
+
+        it('marks the first paired device as active when CarPlay is connected', () => {
+            hardware.appleCarPlayDevices = 'On';
+            hardware.appleCarPlayAvailable = 'On';
+            hardware.appleCarPlayConnection = 'On';
+            const ws = createMockWs();
+            systemApp.events.SelectAppleCarPlay(ws);
+
+            const info = payloadOf(ws, 'SendDeviceListInfo');
+            const first = info.devicelistInfo.CarplayDeviceList[0];
+            assert.equal(info.devicelistsize, 2);
+            assert.deepEqual(payloadOf(ws, 'SendCPSessionState'), {
+                state: true,
+                btMacAddress: first.btMacAddress,
+                serialId: first.serialId
+            });
+        });
+
+        it('sends an empty device list when appleCarPlayDevices is Off', () => {
+            hardware.appleCarPlayDevices = 'Off';
+            hardware.appleCarPlayConnection = 'Off';
+            const ws = createMockWs();
+            systemApp.events.SelectAppleCarPlay(ws);
+
+            assert.ok(msgIds(ws).includes('SendNoneDeviceListInfo'));
+            assert.deepEqual(payloadOf(ws, 'SendCPSessionState'), { state: false });
+        });
+
+        it('SelectCPDevice opens carplay/Device', () => {
+            const ws = createMockWs();
+            systemApp.events.SelectCPDevice(ws);
+            assert.deepEqual(contextPaths(ws), ['carplay/Device']);
         });
     });
 });
